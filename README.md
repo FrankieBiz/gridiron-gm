@@ -22,6 +22,7 @@ Tabs: **Season** (next game + news) · **Roster** · **League** (standings) · *
 lune run tests/dynasty.luau   # plays 3 seasons: aging, draft, credits, career grades
 lune run tests/season.luau    # plays one full season to a champion
 lune run tests/sim.luau       # 2000-game realism + determinism check
+lune run tests/migration.luau # pre-v2 save migration: backup first, idempotent, error paths
 ```
 
 ## Toolchain (managed by Rokit)

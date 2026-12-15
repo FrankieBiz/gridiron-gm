@@ -14,6 +14,13 @@ Saves use **ProfileStore** (vendored at `vendor/ProfileStore.luau` → ServerSto
   nil profile ("Data load failed") → `AddUserId` (GDPR) → `Reconcile()` → `OnSessionEnd`
   kicks → `EndSession()` on PlayerRemoving. ProfileStore auto-saves periodically and on
   EndSession — do NOT add manual save loops.
+- Pre-v2 saves: when a joining player's v2 profile has no franchise, SaveService runs
+  `Data/SaveMigration` (pure, tested by `tests/migration.luau`). It reads
+  `FranchiseData_v1/player_<id>` with a plain `GetAsync` (no session lock, never
+  written), copies that record to `FranchiseData_v1_backup/FranchiseData_v1_backup_<id>`
+  (written once, never overwritten), and only then writes the converted franchise to v2.
+  A read or backup failure writes no v2 franchise and kicks with "please rejoin"; an
+  unknown v1 shape writes nothing and logs a warning.
 
 ## Changing the save schema (the `/roblox-data` skill walks this)
 1. **Additive field** (the common case): add it to the template with a sane default —
@@ -21,9 +28,9 @@ Saves use **ProfileStore** (vendored at `vendor/ProfileStore.luau` → ServerSto
    from sessions started before the deploy, so read defensively (`x or default`) for one
    version anyway.
 2. **Shape change / incompatible rewrite**: bump the store name (`_v2` → `_v3`) — old
-   data is simply orphaned (that's how v1 was retired). Only acceptable while the game
-   is pre-launch; post-launch you must write an in-place migration keyed on a
-   `schemaVersion` field inside the data instead.
+   data is orphaned unless you migrate it (v1 was orphaned, then migrated later; see
+   above). Only acceptable while the game is pre-launch; post-launch you must write an
+   in-place migration keyed on a `schemaVersion` field inside the data instead.
 3. Never store: Instances, functions, metatables, mixed-key tables, NaN/inf, or numeric
    keys with holes — DataStore JSON rejects or mangles them. Strings + numbers + bools +
    clean arrays/dicts only. Player-relative data (ids not object refs).
